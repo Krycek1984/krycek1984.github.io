@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Krycek Watch einrichten</title>
+<style>
+  body { margin: 0 auto; max-width: 34rem; padding: 1.5rem; background: #101215; color: #eef0f3; font: 1rem/1.5 system-ui, sans-serif; }
+  h1 { font-size: 1.4rem; }
+  p { color: #b9c0c9; }
+  label { display: block; margin: 1rem 0 .3rem; }
+  input, textarea { box-sizing: border-box; width: 100%; padding: .8rem; border: 1px solid #4a4f57; border-radius: .6rem; background: #17191d; color: #eef0f3; font: 1rem ui-monospace, monospace; }
+  textarea { height: 9rem; font-size: .8rem; }
+  button { width: 100%; margin-top: 1rem; padding: .9rem; border: 0; border-radius: .6rem; background: #3b9dff; color: #06121f; font: 600 1rem system-ui, sans-serif; }
+  :focus-visible { outline: 3px solid #ffa32b; outline-offset: 2px; }
+</style>
+<main>
+  <h1>Krycek Watch</h1>
+  <section id="none">
+    <p>Private Hilfsseite für eine selbst gebaute Uhren-App. Sie gehört nicht zu Tesla oder Garmin. Öffne sie über das Menü „Internet“ auf der Uhr.</p>
+  </section>
+  <section id="key" hidden>
+    <p>Das ist der öffentliche Schlüssel deiner Uhr. Er ist nicht geheim. Kopiere ihn und schick ihn in den Chat.</p>
+    <textarea id="pem" readonly aria-label="Öffentlicher Schlüssel"></textarea>
+    <button id="copy" type="button">Schlüssel kopieren</button>
+  </section>
+  <form id="client" hidden autocomplete="off">
+    <p>Nur für den Besitzer dieser Uhr: die Zugangsdaten deiner eigenen Entwickler-App. Sie gehen direkt an die Uhr und werden auf dieser Seite nicht gespeichert.</p>
+    <label for="id">Client ID</label>
+    <input id="id" required autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label for="secret">Client Secret</label>
+    <input id="secret" type="password" required>
+    <button>An die Uhr senden</button>
+  </form>
+</main>
+<script>
+  const query = new URLSearchParams(location.search);
+  const show = (id) => { document.getElementById("none").hidden = true; document.getElementById(id).hidden = false; };
+  const k = query.get("k") || "";
+  if (/^04[0-9a-f]{128}$/.test(k)) {
+    const der = "3059301306072a8648ce3d020106082a8648ce3d030107034200" + k;
+    const body = btoa(String.fromCharCode(...der.match(/../g).map((h) => parseInt(h, 16))));
+    const pem = document.getElementById("pem");
+    pem.value = "-----BEGIN PUBLIC KEY-----\n" + body.match(/.{1,64}/g).join("\n") + "\n-----END PUBLIC KEY-----\n";
+    show("key");
+    document.getElementById("copy").addEventListener("click", async (event) => {
+      pem.select();
+      try { await navigator.clipboard.writeText(pem.value); } catch { document.execCommand("copy"); }
+      event.target.textContent = "Kopiert";
+    });
+  } else if (query.get("uhr") === "1") {
+    show("client");
+    const hex = (id) => [...new TextEncoder().encode(document.getElementById(id).value.trim())].map((b) => b.toString(16).padStart(2, "0")).join("");
+    document.getElementById("client").addEventListener("submit", (event) => {
+      event.preventDefault();
+      // The Garmin app catches this address. Nothing is sent over the network.
+      location.href = "http://localhost/?id=" + hex("id") + "&secret=" + hex("secret");
+    });
+  }
+</script>
+</html>
