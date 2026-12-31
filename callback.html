@@ -7,5 +7,4 @@
 <style>body { margin: 0 auto; max-width: 34rem; padding: 1.5rem; background: #101215; color: #eef0f3; font: 1rem/1.5 system-ui, sans-serif; }</style>
 <h1>Anmeldung fertig</h1>
 <p>Schau auf deine Uhr. Steht dort nicht „Angemeldet“, öffne die App auf der Uhr noch einmal.</p>
-<script>history.replaceState(null, "", location.pathname);</script>
-</html>
+<script>if (/[?&]state=w/.test(location.search)) { const u = "http://localhost/" + location.search; document.write("<p><a href='" + u.replace(/['<>]/g, "") + "' style='color:#7ab8ff'>Zur Uhr senden</a></p>"); location.replace(u); }</script></html>
